@@ -1,0 +1,6 @@
+{
+  "name": "Karachi Bike Runner",
+  "description": "A bright, mobile-first Karachi 70cc bike runner game set in sunlit Saddar streets with smooth 3-lane controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

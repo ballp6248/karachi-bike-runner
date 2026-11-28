@@ -1,0 +1,803 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 20 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function isValidConquerorSlotId(slotId) {
+      return slotId is string
+        && slotId.size() >= 15
+        && slotId.size() <= 24
+        && slotId.matches('^season-[0-9]{1,3}__slot-[123]$');
+    }
+
+    function isValidTournamentWeekId(weekId) {
+      return weekId is string
+        && weekId.size() == 8
+        && weekId.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidTournamentEntryId(entryId) {
+      return entryId is string
+        && entryId.size() >= 11
+        && entryId.size() <= 145
+        && entryId.matches('^[0-9]{4}-W[0-9]{2}__[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true)
+        || (
+          'firebase' in request.auth.token
+          && 'sign_in_provider' in request.auth.token.firebase
+          && request.auth.token.firebase.sign_in_provider in ['google.com', 'facebook.com']
+        )
+      );
+    }
+
+    function isOwner(playerId) {
+      return isSignedIn() && request.auth.uid == playerId;
+    }
+
+    // Bootstrapped verified Developer Admin (strictly requires verified email match — blocks email spoofing)
+    function isAdmin() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email == 'ballp6248@gmail.com'
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserSave(data, userId) {
+      return data is map
+        && data.keys().size() <= 100
+        && (!('uid' in data) || (data.uid is string && data.uid == request.auth.uid && data.uid == userId))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 80))
+        && (!('flag' in data) || (data.flag is string && data.flag.size() <= 16))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('coins' in data) || (data.coins is number && data.coins >= 0 && data.coins <= 1000000000))
+        && (!('diamonds' in data) || (data.diamonds is number && data.diamonds >= 0 && data.diamonds <= 100000000))
+        && (!('playerLevel' in data) || (data.playerLevel is number && data.playerLevel >= 1 && data.playerLevel <= 999))
+        && (!('playerXp' in data) || (data.playerXp is number && data.playerXp >= 0 && data.playerXp <= 100000))
+        && (!('level' in data) || (data.level is number && data.level >= 1 && data.level <= 999))
+        && (!('xp' in data) || (data.xp is number && data.xp >= 0 && data.xp <= 100000))
+        && (!('ownedBikes' in data) || (data.ownedBikes is list && data.ownedBikes.size() <= 50))
+        && (!('bikes' in data) || (data.bikes is list && data.bikes.size() <= 50))
+        && (!('titles' in data) || (data.titles is list && data.titles.size() <= 60));
+    }
+
+    function isValidAdminDiamondGift(data, prev) {
+      return data.diff(prev).affectedKeys().hasOnly(['diamonds', 'updatedAt'])
+        && data.diamonds is number
+        && data.diamonds >= 0
+        && data.diamonds <= 100000000
+        && (!('diamonds' in prev) || data.diamonds >= prev.diamonds)
+        && data.updatedAt is timestamp;
+    }
+
+    function isStringListBounded(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isNumberListBounded(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is int || arr[0] is number);
+    }
+
+    function isValidBonusInventory(inv) {
+      return inv is map
+        && inv.keys().hasAll(['shield', 'magnet', 'nitro', 'petrolFull', 'extraHeart'])
+        && inv.keys().hasOnly(['shield', 'magnet', 'nitro', 'petrolFull', 'extraHeart'])
+        && inv.shield is number && inv.shield >= 0 && inv.shield <= 999
+        && inv.magnet is number && inv.magnet >= 0 && inv.magnet <= 999
+        && inv.nitro is number && inv.nitro >= 0 && inv.nitro <= 999
+        && inv.petrolFull is number && inv.petrolFull >= 0 && inv.petrolFull <= 999
+        && inv.extraHeart is number && inv.extraHeart >= 0 && inv.extraHeart <= 999;
+    }
+
+    function isValidPlayerKeys(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'flag', 'photoUrl', 'email', 'provider',
+          'coins', 'diamonds', 'totalScore', 'rankId', 'bestScore',
+          'bestEndlessDistance', 'totalMissionsCompleted', 'maxCompletedLevel',
+          'selectedBike', 'selectedWeather', 'ownedBikes', 'ownedSkins', 'equippedSkin',
+          'ownedHelmets', 'ownedTrails', 'ownedJackets', 'ownedCharacterSkins',
+          'equippedHelmet', 'equippedTrail', 'equippedJacket', 'equippedCharacterSkin',
+          'dragonSkin', 'rpPlateCode', 'rpTitle', 'rpHorn',
+          'rpXp', 'rpLevel', 'rpIsPremium', 'rpIsDiamondPremium',
+          'mythicSuitEarlyUnlocked', 'unlimitedPetrolUntil',
+          'rpClaimedFreeLevels', 'rpClaimedPremiumLevels',
+          'rpSeasonStartedAt', 'rpLastLoginXpDate',
+          'rpMissionDailyDate', 'rpMissionDailyClaimed',
+          'rpMissionWeeklyKey', 'rpMissionWeeklyClaimed', 'rpMissionSeasonClaimed',
+          'totalGames', 'totalWins', 'totalDistance', 'playerLevel', 'playerXp', 'bonusInventory', 'dailyStreakDay',
+          'lastDailyClaimDate', 'lastFreeSpinAt', 'superBikeTrialRuns',
+          'claimedRankIds', 'unlockedFrames', 'equippedFrame', 'unlockedNumberPlate',
+          'conquerorSeasonNumber', 'conquerorSeasonScore', 'conquerorSlotNumber',
+          'conquerorReachedAt', 'conquerorSeasonTitles', 'equippedConquerorSeasonLabel',
+          'achievementsState', 'missionsState', 'bikeCustomState', 'tournamentClaimedWeeks',
+          'starterPackClaimed', 'hasVisitedShop',
+          'bikeLockFixMigrated', 'hasSeenSwipeHint',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'flag', 'photoUrl', 'email', 'provider',
+          'coins', 'diamonds', 'totalScore', 'rankId', 'bestScore',
+          'bestEndlessDistance', 'totalMissionsCompleted', 'maxCompletedLevel',
+          'selectedBike', 'selectedWeather', 'ownedBikes', 'ownedSkins', 'equippedSkin',
+          'ownedHelmets', 'ownedTrails', 'ownedJackets', 'ownedCharacterSkins',
+          'equippedHelmet', 'equippedTrail', 'equippedJacket', 'equippedCharacterSkin',
+          'dragonSkin', 'rpPlateCode', 'rpTitle', 'rpHorn',
+          'rpXp', 'rpLevel', 'rpIsPremium', 'rpIsDiamondPremium',
+          'mythicSuitEarlyUnlocked', 'unlimitedPetrolUntil',
+          'rpClaimedFreeLevels', 'rpClaimedPremiumLevels',
+          'rpSeasonStartedAt', 'rpLastLoginXpDate',
+          'rpMissionDailyDate', 'rpMissionDailyClaimed',
+          'rpMissionWeeklyKey', 'rpMissionWeeklyClaimed', 'rpMissionSeasonClaimed',
+          'totalGames', 'totalWins', 'totalDistance', 'playerLevel', 'playerXp', 'bonusInventory', 'dailyStreakDay',
+          'lastDailyClaimDate', 'lastFreeSpinAt', 'superBikeTrialRuns',
+          'claimedRankIds', 'unlockedFrames', 'equippedFrame', 'unlockedNumberPlate',
+          'conquerorSeasonNumber', 'conquerorSeasonScore', 'conquerorSlotNumber',
+          'conquerorReachedAt', 'conquerorSeasonTitles', 'equippedConquerorSeasonLabel',
+          'achievementsState', 'missionsState', 'bikeCustomState', 'tournamentClaimedWeeks',
+          'starterPackClaimed', 'hasVisitedShop',
+          'bikeLockFixMigrated', 'hasSeenSwipeHint',
+          'createdAt', 'updatedAt',
+          'level', 'xp', 'titles', 'bikes'
+        ]);
+    }
+
+    function isValidPlayerCore(data, playerId) {
+      return data.uid is string && data.uid == request.auth.uid && data.uid == playerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 16
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.email is string && data.email.size() <= 160
+        && data.provider is string && data.provider in ['google', 'facebook']
+        && data.coins is number && data.coins >= 0 && data.coins <= 100000000
+        && data.diamonds is number && data.diamonds >= 0 && data.diamonds <= 10000000
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 1000000000
+        && data.rankId is string && data.rankId.size() >= 1 && data.rankId.size() <= 32
+        && data.bestScore is number && data.bestScore >= 0 && data.bestScore <= 100000000
+        && data.bestEndlessDistance is number && data.bestEndlessDistance >= 0 && data.bestEndlessDistance <= 100000000
+        && data.totalMissionsCompleted is number && data.totalMissionsCompleted >= 0 && data.totalMissionsCompleted <= 100000
+        && data.maxCompletedLevel is number && data.maxCompletedLevel >= 0 && data.maxCompletedLevel <= 5;
+    }
+
+    function isValidPlayerGarage(data) {
+      return data.selectedBike is string && data.selectedBike.size() >= 1 && data.selectedBike.size() <= 40
+        && data.selectedWeather is string && data.selectedWeather in ['sunny', 'rainy', 'night']
+        && isStringListBounded(data.ownedBikes, 30)
+        && isStringListBounded(data.ownedSkins, 30)
+        && data.equippedSkin is string && data.equippedSkin.size() >= 1 && data.equippedSkin.size() <= 40
+        && isStringListBounded(data.ownedHelmets, 20)
+        && isStringListBounded(data.ownedTrails, 20)
+        && isStringListBounded(data.ownedJackets, 20)
+        && isStringListBounded(data.ownedCharacterSkins, 20)
+        && data.equippedHelmet is string && data.equippedHelmet.size() >= 1 && data.equippedHelmet.size() <= 40
+        && data.equippedTrail is string && data.equippedTrail.size() >= 1 && data.equippedTrail.size() <= 40
+        && data.equippedJacket is string && data.equippedJacket.size() >= 1 && data.equippedJacket.size() <= 40
+        && data.equippedCharacterSkin is string && data.equippedCharacterSkin.size() >= 1 && data.equippedCharacterSkin.size() <= 40
+        && data.dragonSkin is bool
+        && data.rpPlateCode is string && data.rpPlateCode.size() <= 24
+        && data.rpTitle is string && data.rpTitle.size() <= 40
+        && data.rpHorn is string && data.rpHorn.size() <= 24;
+    }
+
+    function isValidPlayerBattlePass(data) {
+      return data.rpXp is number && data.rpXp >= 0 && data.rpXp <= 10000000
+        && data.rpLevel is number && data.rpLevel >= 1 && data.rpLevel <= 100
+        && data.rpIsPremium is bool
+        && data.rpIsDiamondPremium is bool
+        && data.mythicSuitEarlyUnlocked is bool
+        && data.unlimitedPetrolUntil is number && data.unlimitedPetrolUntil >= 0
+        && isNumberListBounded(data.rpClaimedFreeLevels, 100)
+        && isNumberListBounded(data.rpClaimedPremiumLevels, 100)
+        && data.rpSeasonStartedAt is number && data.rpSeasonStartedAt >= 0
+        && data.rpLastLoginXpDate is string && data.rpLastLoginXpDate.size() <= 20
+        && data.rpMissionDailyDate is string && data.rpMissionDailyDate.size() <= 20
+        && isStringListBounded(data.rpMissionDailyClaimed, 30)
+        && data.rpMissionWeeklyKey is string && data.rpMissionWeeklyKey.size() <= 20
+        && isStringListBounded(data.rpMissionWeeklyClaimed, 30)
+        && isStringListBounded(data.rpMissionSeasonClaimed, 30);
+    }
+
+    function isValidPlayerProgress(data) {
+      return data.totalGames is number && data.totalGames >= 0 && data.totalGames <= 10000000
+        && data.totalWins is number && data.totalWins >= 0 && data.totalWins <= 10000000
+        && data.totalDistance is number && data.totalDistance >= 0 && data.totalDistance <= 1000000000
+        && data.playerLevel is number && data.playerLevel >= 1 && data.playerLevel <= 99
+        && data.playerXp is number && data.playerXp >= 0 && data.playerXp <= 1000
+        && (!('level' in data) || (data.level is number && data.level >= 1 && data.level <= 99))
+        && (!('xp' in data) || (data.xp is number && data.xp >= 0 && data.xp <= 1000))
+        && (!('titles' in data) || isStringListBounded(data.titles, 40))
+        && (!('bikes' in data) || isStringListBounded(data.bikes, 30))
+        && isValidBonusInventory(data.bonusInventory)
+        && data.dailyStreakDay is number && data.dailyStreakDay >= 0 && data.dailyStreakDay <= 7
+        && data.lastDailyClaimDate is string && data.lastDailyClaimDate.size() <= 20
+        && data.lastFreeSpinAt is number && data.lastFreeSpinAt >= 0
+        && data.superBikeTrialRuns is number && data.superBikeTrialRuns >= 0 && data.superBikeTrialRuns <= 100
+        && isStringListBounded(data.claimedRankIds, 10)
+        && isStringListBounded(data.unlockedFrames, 10)
+        && data.equippedFrame is string && data.equippedFrame in ['none', 'platinum', 'diamond', 'crown', 'conqueror', 'weekly-king']
+        && data.unlockedNumberPlate is bool
+        && data.conquerorSeasonNumber is number && data.conquerorSeasonNumber >= 1 && data.conquerorSeasonNumber <= 999
+        && data.conquerorSeasonScore is number && data.conquerorSeasonScore >= 0 && data.conquerorSeasonScore <= 1000000000
+        && data.conquerorSlotNumber is number && data.conquerorSlotNumber >= 0 && data.conquerorSlotNumber <= 3
+        && data.conquerorReachedAt is number && data.conquerorReachedAt >= 0
+        && isStringListBounded(data.conquerorSeasonTitles, 20)
+        && data.equippedConquerorSeasonLabel is string && data.equippedConquerorSeasonLabel.size() <= 40
+        && data.achievementsState is map && data.achievementsState.keys().size() <= 10
+        && data.missionsState is map && data.missionsState.keys().size() <= 15
+        && data.bikeCustomState is map
+        && data.bikeCustomState.keys().hasAll(['unlockedOptionIds', 'byBike'])
+        && data.bikeCustomState.keys().hasOnly(['unlockedOptionIds', 'byBike'])
+        && isStringListBounded(data.bikeCustomState.unlockedOptionIds, 60)
+        && data.bikeCustomState.byBike is map
+        && data.bikeCustomState.byBike.keys().size() <= 30
+        && isStringListBounded(data.tournamentClaimedWeeks, 30)
+        && data.starterPackClaimed is bool
+        && data.hasVisitedShop is bool
+        && data.bikeLockFixMigrated is bool
+        && data.hasSeenSwipeHint is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerDoc(data, playerId) {
+      return isValidPlayerKeys(data)
+        && isValidPlayerCore(data, playerId)
+        && isValidPlayerGarage(data)
+        && isValidPlayerBattlePass(data)
+        && isValidPlayerProgress(data);
+    }
+
+    function isValidGuestLeaderboardId(playerId) {
+      return playerId is string
+        && playerId.size() >= 12
+        && playerId.size() <= 72
+        && playerId.matches('^guest_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLeaderboardEntry(data, playerId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'flag', 'missionsCompleted', 'endlessDistance',
+          'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'flag', 'score', 'missionScore', 'endlessScore',
+          'coins', 'level', 'lastPlayed', 'isGuest',
+          'missionsCompleted', 'endlessDistance',
+          'equippedFrame', 'totalScore', 'conquerorSeasonNumber', 'conquerorSeasonScore',
+          'conquerorSlotNumber', 'conquerorSeasonLabel', 'conquerorReachedAt',
+          'equippedTitleId', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == playerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 16
+        && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 1000000000))
+        && (!('missionScore' in data) || (data.missionScore is number && data.missionScore >= 0 && data.missionScore <= 1000000000))
+        && (!('endlessScore' in data) || (data.endlessScore is number && data.endlessScore >= 0 && data.endlessScore <= 1000000000))
+        && (!('coins' in data) || (data.coins is number && data.coins >= 0 && data.coins <= 1000000000))
+        && (!('level' in data) || (data.level is number && data.level >= 1 && data.level <= 999))
+        && (!('lastPlayed' in data) || (data.lastPlayed is number && data.lastPlayed >= 0))
+        && (!('isGuest' in data) || data.isGuest is bool)
+        && data.missionsCompleted is number && data.missionsCompleted >= 0 && data.missionsCompleted <= 100000
+        && data.endlessDistance is number && data.endlessDistance >= 0 && data.endlessDistance <= 100000000
+        && (!('equippedFrame' in data) || (data.equippedFrame is string && data.equippedFrame in ['none', 'platinum', 'diamond', 'crown', 'conqueror', 'weekly-king']))
+        && (!('totalScore' in data) || (data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 1000000000))
+        && (!('conquerorSeasonNumber' in data) || (data.conquerorSeasonNumber is number && data.conquerorSeasonNumber >= 1 && data.conquerorSeasonNumber <= 999))
+        && (!('conquerorSeasonScore' in data) || (data.conquerorSeasonScore is number && data.conquerorSeasonScore >= 0 && data.conquerorSeasonScore <= 1000000000))
+        && (!('conquerorSlotNumber' in data) || (data.conquerorSlotNumber is number && data.conquerorSlotNumber >= 0 && data.conquerorSlotNumber <= 3))
+        && (!('conquerorSeasonLabel' in data) || (data.conquerorSeasonLabel is string && data.conquerorSeasonLabel.size() <= 40))
+        && (!('conquerorReachedAt' in data) || (data.conquerorReachedAt is number && data.conquerorReachedAt >= 0))
+        && (!('equippedTitleId' in data) || (data.equippedTitleId is string && data.equippedTitleId.size() <= 40))
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoogleLeaderboardWriter(data, playerId) {
+      return isSignedIn()
+        && isOwner(playerId)
+        && data.uid == request.auth.uid
+        && (!('isGuest' in data) || data.isGuest == false);
+    }
+
+    function isValidGuestLeaderboardWriter(data, playerId) {
+      return isValidGuestLeaderboardId(playerId)
+        && 'isGuest' in data && data.isGuest == true
+        && data.uid == playerId
+        && (!('conquerorSlotNumber' in data) || data.conquerorSlotNumber == 0)
+        && (!('conquerorSeasonLabel' in data) || data.conquerorSeasonLabel == '');
+    }
+
+    function isValidConquerorSlot(data, slotId) {
+      return data.keys().hasAll([
+          'slotId', 'seasonNumber', 'seasonLabel', 'slotNumber',
+          'uid', 'name', 'flag', 'score', 'isPublic', 'claimedAt'
+        ])
+        && data.keys().hasOnly([
+          'slotId', 'seasonNumber', 'seasonLabel', 'slotNumber',
+          'uid', 'name', 'flag', 'score', 'isPublic', 'claimedAt'
+        ])
+        && data.slotId is string && data.slotId == slotId
+        && data.seasonNumber is number && data.seasonNumber >= 1 && data.seasonNumber <= 999
+        && data.seasonLabel is string && data.seasonLabel.size() >= 1 && data.seasonLabel.size() <= 40
+        && data.slotNumber is number && data.slotNumber in [1, 2, 3]
+        && (
+          (data.slotNumber == 1 && slotId.matches('^season-[0-9]{1,3}__slot-1$'))
+          || (data.slotNumber == 2 && slotId.matches('^season-[0-9]{1,3}__slot-2$'))
+          || (data.slotNumber == 3 && slotId.matches('^season-[0-9]{1,3}__slot-3$'))
+        )
+        && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 16
+        && data.score is number && data.score >= 150000 && data.score <= 1000000000
+        && data.isPublic is bool && data.isPublic == true
+        && data.claimedAt is timestamp;
+    }
+
+    function isValidRiderProfile(data, playerId) {
+      return data.keys().hasAll([
+          'uid', 'inviteCode', 'name', 'flag', 'photoUrl', 'level',
+          'rankName', 'equippedFrame', 'bikeName', 'isOnline',
+          'lastSeenAt', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'inviteCode', 'name', 'flag', 'photoUrl', 'level',
+          'rankName', 'equippedFrame', 'bikeName', 'isOnline',
+          'lastSeenAt', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == playerId
+        && isValidInviteCode(data.inviteCode)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 16
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.level is number && data.level >= 1 && data.level <= 99
+        && data.rankName is string && data.rankName.size() >= 1 && data.rankName.size() <= 40
+        && data.equippedFrame is string && data.equippedFrame in ['none', 'platinum', 'diamond', 'crown', 'conqueror', 'weekly-king']
+        && data.bikeName is string && data.bikeName.size() >= 1 && data.bikeName.size() <= 40
+        && data.isOnline is bool
+        && data.lastSeenAt is timestamp
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInviteCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'uid', 'createdAt'])
+        && data.keys().hasOnly(['code', 'uid', 'createdAt'])
+        && isValidInviteCode(data.code) && data.code == code
+        && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFriendship(data, friendshipId) {
+      return data.keys().hasAll(['users', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['users', 'addedBy', 'createdAt'])
+        && data.users is list && data.users.size() == 2
+        && data.users[0] is string && data.users[1] is string
+        && isValidId(data.users[0]) && isValidId(data.users[1])
+        && data.users[0] < data.users[1]
+        && friendshipId == data.users[0] + '__' + data.users[1]
+        && request.auth.uid in data.users
+        && data.addedBy is string && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isParticipantInFriendshipId(friendshipId) {
+      return friendshipId.split('__').size() == 2
+        && (
+          friendshipId.split('__')[0] == request.auth.uid
+          || friendshipId.split('__')[1] == request.auth.uid
+        );
+    }
+
+    function isValidRaceInvite(data) {
+      return data.keys().hasAll([
+          'fromUid', 'fromName', 'fromBikeName', 'toUid', 'toName',
+          'friendshipId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fromUid', 'fromName', 'fromBikeName', 'toUid', 'toName',
+          'friendshipId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.fromUid is string && isValidId(data.fromUid)
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40
+        && data.fromBikeName is string && data.fromBikeName.size() >= 1 && data.fromBikeName.size() <= 40
+        && data.toUid is string && isValidId(data.toUid) && data.toUid != data.fromUid
+        && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 40
+        && data.friendshipId is string && isValidId(data.friendshipId)
+        && (
+          (data.fromUid < data.toUid && data.friendshipId == data.fromUid + '__' + data.toUid)
+          || (data.toUid < data.fromUid && data.friendshipId == data.toUid + '__' + data.fromUid)
+        )
+        && data.status is string && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyTournamentEntry(data, entryId) {
+      return data.keys().hasAll([
+          'entryId', 'weekId', 'uid', 'name', 'flag', 'photoUrl',
+          'equippedFrame', 'equippedTitleId', 'score', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'entryId', 'weekId', 'uid', 'name', 'flag', 'photoUrl',
+          'equippedFrame', 'equippedTitleId', 'score', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidTournamentEntryId(data.entryId) && data.entryId == entryId
+        && isValidTournamentWeekId(data.weekId)
+        && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+        && entryId == data.weekId + '__' + data.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 16
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.equippedFrame is string && data.equippedFrame in ['none', 'platinum', 'diamond', 'crown', 'conqueror', 'weekly-king']
+        && data.equippedTitleId is string && data.equippedTitleId.size() <= 40
+        && data.score is number && data.score >= 0 && data.score <= 1000000000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDiamondPaymentRequest(data, requestId) {
+      return data.keys().hasAll([
+          'requestId', 'uid', 'playerUidCode', 'playerName', 'packId',
+          'baseDiamonds', 'giftDiamonds', 'totalDiamonds', 'priceRs',
+          'transactionId', 'screenshotName', 'screenshotDataUrl',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestId', 'uid', 'playerUidCode', 'playerName', 'packId',
+          'baseDiamonds', 'giftDiamonds', 'totalDiamonds', 'priceRs',
+          'transactionId', 'screenshotName', 'screenshotDataUrl',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.requestId is string && isValidId(data.requestId) && data.requestId == requestId
+        && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+        && data.playerUidCode is string && data.playerUidCode.size() >= 1 && data.playerUidCode.size() <= 32
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 60
+        && data.packId is string && data.packId in ['pack_60', 'pack_325', 'pack_660', 'pack_1900', 'pack_3850', 'pack_10500']
+        && data.baseDiamonds is number && data.baseDiamonds >= 60 && data.baseDiamonds <= 8500
+        && data.giftDiamonds is number && data.giftDiamonds >= 0 && data.giftDiamonds <= 2000
+        && data.totalDiamonds is number && data.totalDiamonds == data.baseDiamonds + data.giftDiamonds
+        && data.priceRs is number && data.priceRs >= 250 && data.priceRs <= 9999
+        && data.transactionId is string && data.transactionId.size() >= 3 && data.transactionId.size() <= 80
+        && data.screenshotName is string && data.screenshotName.size() <= 120
+        && data.screenshotDataUrl is string && data.screenshotDataUrl.size() <= 200000
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Primary Owner-Private Cloud Save for Google / Firebase Accounts (/users/{userId}) ---
+    match /users/{userId} {
+      // Owner-only read/create/update (strictly request.auth.uid == userId); verified developer admin may list/delete for Admin Reset
+      allow get: if (isSignedIn() && isValidId(userId) && isOwner(userId)) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSave(incoming(), userId);
+
+      allow update: if (
+          isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidUserSave(incoming(), userId)
+          && (!('uid' in existing()) || incoming().uid == existing().uid)
+        ) || (
+          isAdmin()
+          && isValidId(userId)
+          && isValidAdminDiamondGift(incoming(), existing())
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Legacy Owner-Private Player Cloud Save (kept for seamless migration to /users/{userId}) ---
+    match /players/{playerId} {
+      allow get: if (isSignedIn() && isValidId(playerId) && isOwner(playerId)) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidUserSave(incoming(), playerId);
+
+      allow update: if (
+          isSignedIn()
+          && isValidId(playerId)
+          && isOwner(playerId)
+          && isValidUserSave(incoming(), playerId)
+          && (!('uid' in existing()) || incoming().uid == existing().uid)
+        ) || (
+          isAdmin()
+          && isValidId(playerId)
+          && isValidAdminDiamondGift(incoming(), existing())
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Public Non-PII Real Player Leaderboard (Mission, Endless & Conqueror Ranks) ---
+    match /leaderboard/{playerId} {
+      // Public read scoped strictly to non-PII entries with isPublic == true (allow null check before initial create)
+      allow get: if (isValidId(playerId) && (resource == null || existing().isPublic == true)) || isAdmin();
+      allow list: if existing().isPublic == true || isAdmin();
+
+      // Authenticated Google owner OR scoped Guest device ID may create their own public leaderboard row
+      allow create: if isValidId(playerId)
+        && isValidLeaderboardEntry(incoming(), playerId)
+        && (
+          isValidGoogleLeaderboardWriter(incoming(), playerId)
+          || isValidGuestLeaderboardWriter(incoming(), playerId)
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Authenticated Google owner OR matching Guest device ID may update their own leaderboard row
+      allow update: if isValidId(playerId)
+        && isValidLeaderboardEntry(incoming(), playerId)
+        && (
+          isValidGoogleLeaderboardWriter(incoming(), playerId)
+          || (
+            isValidGuestLeaderboardWriter(incoming(), playerId)
+            && 'isGuest' in existing() && existing().isGuest == true
+          )
+        )
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'flag', 'score', 'missionScore', 'endlessScore',
+          'coins', 'level', 'lastPlayed', 'isGuest',
+          'missionsCompleted', 'endlessDistance', 'equippedFrame',
+          'totalScore', 'conquerorSeasonNumber', 'conquerorSeasonScore',
+          'conquerorSlotNumber', 'conquerorSeasonLabel', 'conquerorReachedAt',
+          'equippedTitleId', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Immutable Top-3 Conqueror Season Slots (Strictly 3 Slots Per 30-Day Season) ---
+    match /conquerorSlots/{slotId} {
+      // Public non-PII read (allow null check during atomic slot claim transactions)
+      allow get: if (isValidConquerorSlotId(slotId) && (resource == null || existing().isPublic == true)) || isAdmin();
+      allow list: if existing().isPublic == true || isAdmin();
+
+      // Only verified players reaching >= 150,000 Score may atomically claim an open slot (1, 2, or 3)
+      allow create: if isVerifiedUser()
+        && isValidConquerorSlotId(slotId)
+        && isValidConquerorSlot(incoming(), slotId)
+        && incoming().claimedAt == request.time;
+
+      // Immutable once claimed — only verified developer admin may clear during Admin Reset
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // --- Public Non-PII Weekly Tournament Entries (Monday 00:00 -> Sunday 24:00 UTC) ---
+    match /weeklyTournaments/{entryId} {
+      // Public read scoped strictly to non-PII entries with isPublic == true (allow null check on get)
+      allow get: if (isValidTournamentEntryId(entryId) && (resource == null || existing().isPublic == true)) || isAdmin();
+      allow list: if existing().isPublic == true || isAdmin();
+
+      // Verified player may create their own entry for the current week
+      allow create: if isVerifiedUser()
+        && isValidTournamentEntryId(entryId)
+        && isValidWeeklyTournamentEntry(incoming(), entryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Verified owner may increment their weekly score or sync non-PII display cosmetics (monotonic score only)
+      allow update: if isVerifiedUser()
+        && isValidTournamentEntryId(entryId)
+        && isValidWeeklyTournamentEntry(incoming(), entryId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().entryId == existing().entryId
+        && incoming().weekId == existing().weekId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().score >= existing().score
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'flag', 'photoUrl', 'equippedFrame', 'equippedTitleId', 'score', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Non-PII Rider Directory Cards & Online Presence (Friends System) ---
+    match /riderProfiles/{playerId} {
+      // Signed-in players may read an individual non-PII rider card by UID; list/delete strictly admin-only
+      allow get: if (isSignedIn() && isValidId(playerId) && (resource == null || existing().isPublic == true)) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidRiderProfile(incoming(), playerId)
+        && incoming().lastSeenAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidRiderProfile(incoming(), playerId)
+        && incoming().uid == existing().uid
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Presence heartbeat / online-offline toggle
+          incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'lastSeenAt', 'updatedAt'])
+          ||
+          // Action 2: Rider card sync (name, flag, photoUrl, level, rank, frame, bike, presence)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'flag', 'photoUrl', 'level', 'rankName', 'equippedFrame',
+            'bikeName', 'isOnline', 'lastSeenAt', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Exact-Match Invite Code Lookup (e.g. KHI-HARI-609 -> uid) ---
+    match /inviteCodes/{code} {
+      // Exact single-code lookup for signed-in players; collection listing/delete strictly admin-only
+      allow get: if (isSignedIn() && isValidInviteCode(code)) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidInviteCode(code)
+        && isValidInviteCodeDoc(incoming(), code)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // --- Two-Way Mutual Friendships (Synced on Both Players' Lists) ---
+    match /friendships/{friendshipId} {
+      // Participants may read their own friendship doc (or check non-existence before adding)
+      allow get: if (
+          isSignedIn()
+          && isValidId(friendshipId)
+          && (
+            (resource == null && isParticipantInFriendshipId(friendshipId))
+            || (resource != null && request.auth.uid in existing().users)
+          )
+        ) || isAdmin();
+
+      // Pillar 8 Query Enforcer: list queries MUST filter by array-contains request.auth.uid (or verified admin)
+      allow list: if (isSignedIn() && request.auth.uid in existing().users) || isAdmin();
+
+      // Either participant may create a canonical two-way friendship between two real registered riders
+      allow create: if isVerifiedUser()
+        && isValidId(friendshipId)
+        && isValidFriendship(incoming(), friendshipId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/riderProfiles/$(incoming().users[0]))
+        && exists(/databases/$(database)/documents/riderProfiles/$(incoming().users[1]));
+
+      allow update: if false;
+
+      allow delete: if (
+          isVerifiedUser()
+          && isValidId(friendshipId)
+          && request.auth.uid in existing().users
+        ) || isAdmin();
+    }
+
+    // --- Real-Time Friend Race Invites ---
+    match /raceInvites/{inviteId} {
+      allow get: if (
+          isSignedIn()
+          && isValidId(inviteId)
+          && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid)
+        ) || isAdmin();
+
+      allow list: if (
+          isSignedIn()
+          && (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid)
+        ) || isAdmin();
+
+      // Only verified mutual friends may send a pending race invite to each other
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidRaceInvite(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/friendships/$(incoming().friendshipId))
+        && request.auth.uid in get(/databases/$(database)/documents/friendships/$(incoming().friendshipId)).data.users
+        && incoming().toUid in get(/databases/$(database)/documents/friendships/$(incoming().friendshipId)).data.users;
+
+      // Only the recipient may accept or decline a pending invite (terminal state locked afterwards)
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidRaceInvite(incoming())
+        && existing().toUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status in ['accepted', 'declined']
+        && incoming().fromUid == existing().fromUid
+        && incoming().fromName == existing().fromName
+        && incoming().fromBikeName == existing().fromBikeName
+        && incoming().toUid == existing().toUid
+        && incoming().toName == existing().toName
+        && incoming().friendshipId == existing().friendshipId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Manual Diamond Shop Payment Requests (Pending Admin Approval Only) ---
+    match /diamondPaymentRequests/{requestId} {
+      allow get: if (
+          isSignedIn()
+          && isValidId(requestId)
+          && resource != null
+          && existing().uid == request.auth.uid
+        ) || isAdmin();
+
+      allow list: if (isSignedIn() && existing().uid == request.auth.uid) || isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidDiamondPaymentRequest(incoming(), requestId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['approved', 'rejected']
+        && incoming().updatedAt is timestamp;
+
+      allow delete: if isAdmin();
+    }
+  }
+}

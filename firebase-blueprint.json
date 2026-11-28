@@ -1,0 +1,1103 @@
+{
+  "entities": {
+    "PlayerCloudSave": {
+      "title": "PlayerCloudSave",
+      "description": "Complete authenticated player profile, inventory, Royal Pass, Rank, Achievements, Missions, and career stats stored privately per Firebase user ID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player (immutable owner ID)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name of the player."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Selected country flag emoji."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile avatar URL or preset rider avatar token."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Authenticated account email (owner-only private PII)."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google", "facebook"],
+          "maxLength": 20,
+          "description": "Authentication provider used for sign-in."
+        },
+        "coins": {
+          "type": "number",
+          "description": "Current wallet coin balance."
+        },
+        "diamonds": {
+          "type": "number",
+          "description": "Current rare diamond balance."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Cumulative career rank score."
+        },
+        "rankId": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Current competitive rank tier ID."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "All-time best single run score."
+        },
+        "bestEndlessDistance": {
+          "type": "number",
+          "description": "Best Endless Mode distance in meters."
+        },
+        "totalMissionsCompleted": {
+          "type": "number",
+          "description": "Total completed missions count."
+        },
+        "maxCompletedLevel": {
+          "type": "number",
+          "description": "Highest completed Karachi level (0-5)."
+        },
+        "selectedBike": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped bike ID."
+        },
+        "selectedWeather": {
+          "type": "string",
+          "enum": ["sunny", "rainy", "night"],
+          "maxLength": 16,
+          "description": "Preferred Karachi weather mode."
+        },
+        "ownedBikes": {
+          "type": "array",
+          "description": "List of owned bike IDs (max 30)."
+        },
+        "ownedSkins": {
+          "type": "array",
+          "description": "List of owned bike skin IDs (max 30)."
+        },
+        "equippedSkin": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped bike skin ID."
+        },
+        "ownedHelmets": {
+          "type": "array",
+          "description": "List of owned Battle Pass / Collection helmet IDs (max 20)."
+        },
+        "ownedTrails": {
+          "type": "array",
+          "description": "List of owned Battle Pass / Collection trail IDs (max 20)."
+        },
+        "ownedJackets": {
+          "type": "array",
+          "description": "List of owned Collection jacket IDs (max 20)."
+        },
+        "ownedCharacterSkins": {
+          "type": "array",
+          "description": "List of owned Collection character skin IDs (max 20)."
+        },
+        "equippedHelmet": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped helmet ID."
+        },
+        "equippedTrail": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped trail ID."
+        },
+        "equippedJacket": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped jacket ID."
+        },
+        "equippedCharacterSkin": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Currently equipped character skin ID."
+        },
+        "dragonSkin": {
+          "type": "boolean",
+          "description": "Whether Season 1 Dragon Skin cosmetic is unlocked and equipped."
+        },
+        "rpPlateCode": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional Royal Pass number plate code."
+        },
+        "rpTitle": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional Royal Pass player title."
+        },
+        "rpHorn": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional Royal Pass horn sound ID."
+        },
+        "rpXp": {
+          "type": "number",
+          "description": "Total Season 1 Royal Pass XP."
+        },
+        "rpLevel": {
+          "type": "number",
+          "description": "Computed Season 1 Royal Pass level (1-100)."
+        },
+        "rpIsPremium": {
+          "type": "boolean",
+          "description": "Whether Season 1 Premium Royal Pass is owned."
+        },
+        "rpIsDiamondPremium": {
+          "type": "boolean",
+          "description": "Whether Season 1 Diamond Premium Royal Pass is owned."
+        },
+        "mythicSuitEarlyUnlocked": {
+          "type": "boolean",
+          "description": "Whether Mythic Suit RP 100 was unlocked early."
+        },
+        "unlimitedPetrolUntil": {
+          "type": "number",
+          "description": "Epoch ms until unlimited petrol reward expires (0 if inactive)."
+        },
+        "rpClaimedFreeLevels": {
+          "type": "array",
+          "description": "Claimed Free track RP levels (max 100)."
+        },
+        "rpClaimedPremiumLevels": {
+          "type": "array",
+          "description": "Claimed Premium track RP levels (max 100)."
+        },
+        "rpSeasonStartedAt": {
+          "type": "number",
+          "description": "Epoch ms timestamp when Season 1 started for the player."
+        },
+        "rpLastLoginXpDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Last calendar date key daily login XP was awarded."
+        },
+        "rpMissionDailyDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Calendar date key for RP daily missions."
+        },
+        "rpMissionDailyClaimed": {
+          "type": "array",
+          "description": "Claimed RP daily mission IDs (max 30)."
+        },
+        "rpMissionWeeklyKey": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Week key for RP weekly missions."
+        },
+        "rpMissionWeeklyClaimed": {
+          "type": "array",
+          "description": "Claimed RP weekly mission IDs (max 30)."
+        },
+        "rpMissionSeasonClaimed": {
+          "type": "array",
+          "description": "Claimed RP season mission IDs (max 30)."
+        },
+        "totalGames": {
+          "type": "number",
+          "description": "Total completed races played."
+        },
+        "totalWins": {
+          "type": "number",
+          "description": "Total races won by the player."
+        },
+        "totalDistance": {
+          "type": "number",
+          "description": "Total cumulative distance ridden in meters."
+        },
+        "playerLevel": {
+          "type": "number",
+          "description": "Persistent career player level (1-99)."
+        },
+        "playerXp": {
+          "type": "number",
+          "description": "Current XP progress toward the next player level (0-1000)."
+        },
+        "level": {
+          "type": "number",
+          "description": "Mirrored player level (1-99) synced alongside playerLevel for Google cloud saves."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Mirrored player XP (0-1000) synced alongside playerXp for Google cloud saves."
+        },
+        "titles": {
+          "type": "array",
+          "description": "Mirrored list of unlocked titles (max 40) synced alongside achievementsState."
+        },
+        "bikes": {
+          "type": "array",
+          "description": "Mirrored list of owned bike IDs (max 30) synced alongside ownedBikes."
+        },
+        "bonusInventory": {
+          "type": "object",
+          "description": "Owned power-up stash counts (shield, magnet, nitro, petrolFull, extraHeart)."
+        },
+        "dailyStreakDay": {
+          "type": "number",
+          "description": "Daily reward streak day (0-7)."
+        },
+        "lastDailyClaimDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Last calendar date key daily reward was claimed."
+        },
+        "lastFreeSpinAt": {
+          "type": "number",
+          "description": "Epoch ms of last free Spin Wheel usage."
+        },
+        "superBikeTrialRuns": {
+          "type": "number",
+          "description": "Remaining trial runs for Super Bike."
+        },
+        "claimedRankIds": {
+          "type": "array",
+          "description": "List of claimed Rank tier reward IDs (max 10)."
+        },
+        "unlockedFrames": {
+          "type": "array",
+          "description": "List of unlocked Rank profile frame IDs (max 10)."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "enum": ["none", "platinum", "diamond", "crown", "conqueror", "weekly-king"],
+          "maxLength": 20,
+          "description": "Equipped Rank or Weekly Tournament profile frame ID."
+        },
+        "unlockedNumberPlate": {
+          "type": "boolean",
+          "description": "Whether Platinum Rank Number Plate reward is unlocked."
+        },
+        "conquerorSeasonNumber": {
+          "type": "number",
+          "description": "Current 30-day Conqueror season number synced for the player (1-999)."
+        },
+        "conquerorSeasonScore": {
+          "type": "number",
+          "description": "Score earned during the current 30-day season toward 150,000 Conqueror rank."
+        },
+        "conquerorSlotNumber": {
+          "type": "number",
+          "description": "Top 3 Conqueror slot claimed in the current season (0 if not Top 3, or 1/2/3)."
+        },
+        "conquerorReachedAt": {
+          "type": "number",
+          "description": "Epoch ms when the player first reached 150,000 score in the current season (0 if not reached)."
+        },
+        "conquerorSeasonTitles": {
+          "type": "array",
+          "description": "Permanent list of earned Top-3 Season Conqueror titles (e.g. 'Season 1 Conqueror', max 20)."
+        },
+        "equippedConquerorSeasonLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Permanent season label displayed on the Conqueror Golden Frame (e.g. 'Season 1 Conqueror')."
+        },
+        "achievementsState": {
+          "type": "object",
+          "description": "30-achievement progress stats, unlocked IDs, claimed gift IDs, unlocked titles, and active equippedTitleId."
+        },
+        "missionsState": {
+          "type": "object",
+          "description": "Daily and weekly mission progress and claim states."
+        },
+        "bikeCustomState": {
+          "type": "object",
+          "description": "Per-bike Garage customization state (unlockedOptionIds list up to 60 and byBike map up to 30 bikes storing colorId, finish, stickerId, jacketName, numberPlate, tyreType, rimColor, hornSound, lightColor)."
+        },
+        "tournamentClaimedWeeks": {
+          "type": "array",
+          "description": "List of settled Weekly Tournament ISO week IDs (e.g. '2026-W47', max 30) so Sunday midnight rewards are strictly distributed once."
+        },
+        "starterPackClaimed": {
+          "type": "boolean",
+          "description": "Whether the Shop Starter Pack offer was claimed."
+        },
+        "hasVisitedShop": {
+          "type": "boolean",
+          "description": "Whether the player has opened the Shop."
+        },
+        "bikeLockFixMigrated": {
+          "type": "boolean",
+          "description": "Whether one-time bike lock fix migration has completed in Firestore."
+        },
+        "hasSeenSwipeHint": {
+          "type": "boolean",
+          "description": "Whether player has dismissed initial swipe hint."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last cloud sync timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "flag",
+        "photoUrl",
+        "email",
+        "provider",
+        "coins",
+        "diamonds",
+        "totalScore",
+        "rankId",
+        "bestScore",
+        "bestEndlessDistance",
+        "totalMissionsCompleted",
+        "maxCompletedLevel",
+        "selectedBike",
+        "selectedWeather",
+        "ownedBikes",
+        "ownedSkins",
+        "equippedSkin",
+        "ownedHelmets",
+        "ownedTrails",
+        "ownedJackets",
+        "ownedCharacterSkins",
+        "equippedHelmet",
+        "equippedTrail",
+        "equippedJacket",
+        "equippedCharacterSkin",
+        "dragonSkin",
+        "rpPlateCode",
+        "rpTitle",
+        "rpHorn",
+        "rpXp",
+        "rpLevel",
+        "rpIsPremium",
+        "rpIsDiamondPremium",
+        "mythicSuitEarlyUnlocked",
+        "unlimitedPetrolUntil",
+        "rpClaimedFreeLevels",
+        "rpClaimedPremiumLevels",
+        "rpSeasonStartedAt",
+        "rpLastLoginXpDate",
+        "rpMissionDailyDate",
+        "rpMissionDailyClaimed",
+        "rpMissionWeeklyKey",
+        "rpMissionWeeklyClaimed",
+        "rpMissionSeasonClaimed",
+        "totalGames",
+        "totalWins",
+        "totalDistance",
+        "playerLevel",
+        "playerXp",
+        "bonusInventory",
+        "dailyStreakDay",
+        "lastDailyClaimDate",
+        "lastFreeSpinAt",
+        "superBikeTrialRuns",
+        "claimedRankIds",
+        "unlockedFrames",
+        "equippedFrame",
+        "unlockedNumberPlate",
+        "conquerorSeasonNumber",
+        "conquerorSeasonScore",
+        "conquerorSlotNumber",
+        "conquerorReachedAt",
+        "conquerorSeasonTitles",
+        "equippedConquerorSeasonLabel",
+        "achievementsState",
+        "missionsState",
+        "tournamentClaimedWeeks",
+        "bikeCustomState",
+        "starterPackClaimed",
+        "hasVisitedShop",
+        "bikeLockFixMigrated",
+        "hasSeenSwipeHint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard record for real connected Karachi Bike Runner players (Mission & Endless rankings).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the real player (immutable owner ID)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public rider display name."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Selected country flag emoji."
+        },
+        "score": {
+          "type": "number",
+          "description": "Overall player score synced to the global leaderboard."
+        },
+        "missionScore": {
+          "type": "number",
+          "description": "Mission Mode score used exclusively for the Mission Leaderboard tab."
+        },
+        "endlessScore": {
+          "type": "number",
+          "description": "Endless Mode score used exclusively for the Endless Leaderboard tab."
+        },
+        "coins": {
+          "type": "number",
+          "description": "Player coin balance displayed/tracked with leaderboard sync."
+        },
+        "level": {
+          "type": "number",
+          "description": "Player career level (1-999)."
+        },
+        "lastPlayed": {
+          "type": "number",
+          "description": "Epoch ms timestamp of when the player last logged in or completed a run."
+        },
+        "isGuest": {
+          "type": "boolean",
+          "description": "True when the leaderboard entry belongs to a Guest device ID (guest_*), false for Google/Firebase accounts."
+        },
+        "missionsCompleted": {
+          "type": "number",
+          "description": "Total real missions completed by the player."
+        },
+        "endlessDistance": {
+          "type": "number",
+          "description": "Best Endless Mode distance in meters achieved by the player."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "enum": ["none", "platinum", "diamond", "crown", "conqueror", "weekly-king"],
+          "maxLength": 20,
+          "description": "Equipped non-PII Rank or Weekly Tournament Profile Frame ID displayed on the player avatar."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Cumulative career rank score."
+        },
+        "conquerorSeasonNumber": {
+          "type": "number",
+          "description": "Current 30-day Conqueror season number (1-999)."
+        },
+        "conquerorSeasonScore": {
+          "type": "number",
+          "description": "Current season score toward 150,000 Conqueror rank."
+        },
+        "conquerorSlotNumber": {
+          "type": "number",
+          "description": "Current season Top-3 Conqueror slot (0 if none, or 1/2/3)."
+        },
+        "conquerorSeasonLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Permanent earned Conqueror season label (e.g. 'Season 1 Conqueror')."
+        },
+        "conquerorReachedAt": {
+          "type": "number",
+          "description": "Epoch ms when the player hit 150,000 score in the current season (0 if not reached)."
+        },
+        "equippedTitleId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Applied Achievement Title ID displayed below the player name on the leaderboard (empty string if none)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for real leaderboard queries (always true)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last leaderboard sync timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "flag",
+        "missionsCompleted",
+        "endlessDistance",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RiderProfile": {
+      "title": "RiderProfile",
+      "description": "Public non-PII rider card with unique invite code, level, rank, equipped bike, profile frame, and live online presence for the Friends System.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the rider (immutable owner ID)."
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Unique permanent Karachi Bike Runner invite code (e.g. KHI-HARI-609)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Rider display name."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Selected country flag emoji."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Public avatar URL, preset rider avatar token, or empty string."
+        },
+        "level": {
+          "type": "number",
+          "description": "Rider career level (1-99)."
+        },
+        "rankName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Current Karachi Rank display name (e.g. Bronze Rider, Crown Rider)."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "enum": ["none", "platinum", "diamond", "crown", "conqueror", "weekly-king"],
+          "maxLength": 20,
+          "description": "Equipped Rank or Weekly Tournament profile frame ID."
+        },
+        "bikeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Currently selected bike display name (e.g. FZN TURBO)."
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Whether the rider currently has the game active."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the rider's last heartbeat or status update."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for direct friend profile lookups (always true)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "inviteCode",
+        "name",
+        "flag",
+        "photoUrl",
+        "level",
+        "rankName",
+        "equippedFrame",
+        "bikeName",
+        "isOnline",
+        "lastSeenAt",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "Exact-match lookup record mapping a unique uppercase invite code (e.g. KHI-HARI-609) to a real player's Firebase UID.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Normalized uppercase invite code matching the document ID."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the rider who owns this invite code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["code", "uid", "createdAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Canonical two-way mutual friendship between two real Karachi Bike Runner players (document ID: sortedUidA__sortedUidB).",
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "description": "Sorted array of exactly 2 distinct Firebase UIDs."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of the player who added via invite code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["users", "addedBy", "createdAt"]
+    },
+    "RaceInvite": {
+      "title": "RaceInvite",
+      "description": "Real-time race challenge sent from one friend to another.",
+      "type": "object",
+      "properties": {
+        "fromUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sender Firebase UID."
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Sender display name."
+        },
+        "fromBikeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Sender equipped bike name."
+        },
+        "toUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recipient friend Firebase UID."
+        },
+        "toName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Recipient friend display name."
+        },
+        "friendshipId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Canonical friendship document ID proving both users are mutual friends."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"],
+          "maxLength": 16,
+          "description": "Lifecycle status of the race invite."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last status update timestamp."
+        }
+      },
+      "required": [
+        "fromUid",
+        "fromName",
+        "fromBikeName",
+        "toUid",
+        "toName",
+        "friendshipId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConquerorSlot": {
+      "title": "ConquerorSlot",
+      "description": "Immutable Top-3 Conqueror season slot record (season-N__slot-1|2|3) awarded strictly to the first 3 players reaching 150,000 score each 30-day season.",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 24,
+          "pattern": "^season-[0-9]{1,3}__slot-[123]$",
+          "description": "Canonical immutable slot document ID."
+        },
+        "seasonNumber": {
+          "type": "number",
+          "description": "30-day Season number (1-999)."
+        },
+        "seasonLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Permanent frame/title label (e.g. 'Season 1 Conqueror')."
+        },
+        "slotNumber": {
+          "type": "number",
+          "enum": [1, 2, 3],
+          "description": "Slot rank within the Top 3 (1, 2, or 3)."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player who claimed this Top 3 slot."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public display name of the Conqueror winner."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Country flag emoji of the Conqueror winner."
+        },
+        "score": {
+          "type": "number",
+          "description": "Score at time of claiming (>= 150,000)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag (always true)."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Top 3 slot was atomically claimed."
+        }
+      },
+      "required": [
+        "slotId",
+        "seasonNumber",
+        "seasonLabel",
+        "slotNumber",
+        "uid",
+        "name",
+        "flag",
+        "score",
+        "isPublic",
+        "claimedAt"
+      ]
+    },
+    "WeeklyTournamentEntry": {
+      "title": "WeeklyTournamentEntry",
+      "description": "Public non-PII weekly tournament score entry per player per ISO week (document ID: YYYY-Www__uid). Resets every Monday 00:00 UTC.",
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 145,
+          "pattern": "^[0-9]{4}-W[0-9]{2}__[a-zA-Z0-9_\\-]+$",
+          "description": "Canonical document ID combining ISO weekId and player UID."
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$",
+          "description": "ISO week identifier for Monday 00:00 - Sunday 24:00 tournament cycle."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player (immutable owner ID)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public rider display name."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Selected country flag emoji."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Public avatar URL, preset token, or empty string."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "enum": ["none", "platinum", "diamond", "crown", "conqueror", "weekly-king"],
+          "maxLength": 20,
+          "description": "Equipped profile frame ID."
+        },
+        "equippedTitleId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Active applied title ID (empty string if none)."
+        },
+        "score": {
+          "type": "number",
+          "description": "Cumulative weekly score earned across Normal Race and Endless Mode."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for tournament standings queries (always true)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last score update timestamp."
+        }
+      },
+      "required": [
+        "entryId",
+        "weekId",
+        "uid",
+        "name",
+        "flag",
+        "photoUrl",
+        "equippedFrame",
+        "equippedTitleId",
+        "score",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiamondPaymentRequest": {
+      "title": "DiamondPaymentRequest",
+      "description": "Manual Diamond Shop payment verification request submitted by a player for Admin approval (Easypaisa / UBL Bank).",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique payment request document ID."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requesting player."
+        },
+        "playerUidCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Player Rider Profile UID code (e.g. KHI-MIND-192)."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the requesting player."
+        },
+        "packId": {
+          "type": "string",
+          "enum": ["pack_60", "pack_325", "pack_660", "pack_1900", "pack_3850", "pack_10500"],
+          "maxLength": 24,
+          "description": "Selected Diamond Shop pack identifier."
+        },
+        "baseDiamonds": {
+          "type": "number",
+          "description": "Base diamonds in the selected pack."
+        },
+        "giftDiamonds": {
+          "type": "number",
+          "description": "Bonus gift diamonds in the selected pack."
+        },
+        "totalDiamonds": {
+          "type": "number",
+          "description": "Total diamonds (baseDiamonds + giftDiamonds) to credit upon Admin approval."
+        },
+        "priceRs": {
+          "type": "number",
+          "description": "Pack price in Pakistani Rupees (PKR)."
+        },
+        "transactionId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Easypaisa or Bank Transfer Transaction ID entered by the player."
+        },
+        "screenshotName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Original filename of uploaded receipt screenshot."
+        },
+        "screenshotDataUrl": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Compressed receipt preview JPEG data URL for Admin verification."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "maxLength": 16,
+          "description": "Approval state managed by Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server submission timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last status update timestamp."
+        }
+      },
+      "required": [
+        "requestId",
+        "uid",
+        "playerUidCode",
+        "playerName",
+        "packId",
+        "baseDiamonds",
+        "giftDiamonds",
+        "totalDiamonds",
+        "priceRs",
+        "transactionId",
+        "screenshotName",
+        "screenshotDataUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerCloudSave"
+      },
+      "description": "Primary owner-private cloud save document for each Google/Firebase-authenticated Karachi Bike Runner user (keyed by Firebase UID)."
+    },
+    "/players/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerCloudSave"
+      },
+      "description": "Legacy owner-private cloud save document kept for seamless one-time migration into /users/{userId}."
+    },
+    "/leaderboard/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public non-PII real player leaderboard entries for Mission, Endless, and Conqueror rankings."
+    },
+    "/conquerorSlots/{slotId}": {
+      "schema": {
+        "$ref": "#/entities/ConquerorSlot"
+      },
+      "description": "Immutable Top-3 Conqueror season slot records (strictly 3 slots per 30-day season)."
+    },
+    "/weeklyTournaments/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/WeeklyTournamentEntry"
+      },
+      "description": "Public non-PII weekly tournament entries (Monday 00:00 - Sunday 24:00) for live standings, Last Week Winner, and automatic reward distribution."
+    },
+    "/riderProfiles/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/RiderProfile"
+      },
+      "description": "Non-PII rider directory card and online presence for real Friends display."
+    },
+    "/inviteCodes/{code}": {
+      "schema": {
+        "$ref": "#/entities/InviteCode"
+      },
+      "description": "Exact-match unique invite code lookup table mapping KHI-XXXX-NNN codes to real player UIDs."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": {
+        "$ref": "#/entities/Friendship"
+      },
+      "description": "Two-way mutual friendships queried by array-contains on users so both players stay synced in real time."
+    },
+    "/raceInvites/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/RaceInvite"
+      },
+      "description": "Real-time race challenge invites exchanged strictly between mutual friends."
+    },
+    "/diamondPaymentRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/DiamondPaymentRequest"
+      },
+      "description": "Manual Diamond Shop payment verification requests submitted by players for Developer Admin review and approval."
+    }
+  }
+}
