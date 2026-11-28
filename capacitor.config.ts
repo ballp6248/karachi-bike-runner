@@ -1,5 +1,5 @@
 const config = {
-  appId: 'com.karachibikerunner.app',
+  appId: 'com.haris.karachibikerunnergame3d',
   appName: 'Karachi Bike Runner',
   webDir: 'dist',
   plugins: {
