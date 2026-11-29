@@ -1,0 +1,13 @@
+{
+	"appId": "com.karachibikerunner.app",
+	"appName": "Karachi Bike Runner",
+	"webDir": "dist",
+	"plugins": {
+		"AdMob": {
+			"initializeForTesting": false
+		},
+		"NativePurchases": {
+			"autoFinishTransactions": true
+		}
+	}
+}

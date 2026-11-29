@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Karachi Bike Runner</string>
+    <string name="title_activity_main">Karachi Bike Runner</string>
+    <string name="package_name">com.karachibikerunner.app</string>
+    <string name="custom_url_scheme">com.karachibikerunner.app</string>
+    <string name="admob_app_id">ca-app-pub-1038655615286856~2535606834</string>
+</resources>
