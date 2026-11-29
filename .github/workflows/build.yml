@@ -15,7 +15,7 @@ jobs:
       - run: npm install --legacy-peer-deps
       - run: npm run build
       - run: npx cap sync
-      - run: cd android && ./gradlew bundleRelease
+      - run: chmod +x android/gradlew && cd android && ./gradlew bundleRelease
       - name: Sign AAB
         uses: r0adkll/sign-android-release@v1
         with:
@@ -28,4 +28,3 @@ jobs:
         with:
           name: signed-aab
           path: android/app/build/outputs/bundle/release/*.aab
-      - uses: actions/upload-artifact@v5
