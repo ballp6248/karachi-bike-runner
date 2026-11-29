@@ -19,6 +19,7 @@ jobs:
         run: |
           keytool -genkeypair -v -keystore my-release-key.keystore -alias mykey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Karachi Bike Runner, OU=App, O=Karachi Bike Runner, L=Karachi, ST=Sindh, C=PK"
           echo "KEYSTORE_BASE64=$(base64 -w 0 my-release-key.keystore)" >> $GITHUB_ENV
+          - run: chmod +x android/gradlew
       - run: cd android && ./gradlew bundleRelease
       - name: Sign AAB
         uses: r0adkll/sign-android-release@v1
